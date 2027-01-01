@@ -8,6 +8,9 @@ description: >-
 
 # yt-comment
 
+**Language: Spanish.** Talk to the user and write every output in Spanish (Spain), including the closing
+question: **¿lo publicas o lo cambiamos?** The Python tools expect and print Spanish.
+
 The comment section is a retention surface, not a chore. Replies in the first few hours are what
 decide whether a thread becomes a conversation other people read.
 

@@ -9,6 +9,9 @@ description: >-
 
 # yt-plan
 
+**Language: Spanish.** Talk to the user and write every output in Spanish (Spain), including the closing
+question: **¿lo publicas o lo cambiamos?** The Python tools expect and print Spanish.
+
 A plan that does not fit the week is a list of regrets. Ask two questions before writing anything:
 **how many hours do you actually have**, and **what is already half-made**.
 

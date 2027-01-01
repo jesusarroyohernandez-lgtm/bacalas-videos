@@ -8,6 +8,9 @@ description: >-
 
 # yt-audit
 
+**Language: Spanish.** Talk to the user and write every output in Spanish (Spain), including the closing
+question: **¿lo publicas o lo cambiamos?** The Python tools expect and print Spanish.
+
 An audit that lists twenty problems is a way of avoiding the one that matters. This ends in ONE fix.
 
 ## Before you write

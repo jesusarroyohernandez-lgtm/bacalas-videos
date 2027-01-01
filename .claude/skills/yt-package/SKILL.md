@@ -9,6 +9,9 @@ description: >-
 
 # yt-package
 
+**Language: Spanish.** Talk to the user and write every output in Spanish (Spain), including the closing
+question: **¿lo publicas o lo cambiamos?** The Python tools expect and print Spanish.
+
 The title and the thumbnail are ONE unit. Writing them separately is why most packaging fails: the
 thumbnail repeats the title, and half the click surface says the same thing twice.
 

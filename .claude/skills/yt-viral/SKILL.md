@@ -9,6 +9,9 @@ description: >-
 
 # yt-viral
 
+**Language: Spanish.** Talk to the user and write every output in Spanish (Spain), including the closing
+question: **¿lo publicas o lo cambiamos?** The Python tools expect and print Spanish.
+
 Raw view counts rank channel size, not ideas. This ranks by **multiple over each channel's own
 median**, which is the only version of the question that is about the video.
 

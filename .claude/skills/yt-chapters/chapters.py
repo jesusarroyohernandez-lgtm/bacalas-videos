@@ -1,29 +1,41 @@
 #!/usr/bin/env python3
-"""chapters.py - YouTube chapters from a timestamped transcript.
+"""chapters.py - capítulos de YouTube a partir de una transcripción con tiempos.
 
-    python3 chapters.py transcript.srt            # or .vtt / whisper .json
-    python3 chapters.py transcript.srt --target 8 --json
+    python3 chapters.py transcripcion.srt         # o .vtt / .json de whisper
+    python3 chapters.py transcripcion.srt --target 8 --json
 
-Prints a description block you can paste straight under a video. YouTube's own rules, enforced here
-rather than assumed: the list must start at 00:00, needs at least three entries, and each chapter
-must be at least 10 seconds long. A block that breaks any of those silently does not become
-chapters, which is why this checks instead of trusting.
+Imprime un bloque para pegar en la descripción. Comprueba las reglas de YouTube: empezar en 0:00, al
+menos tres capítulos y 10 segundos como mínimo cada uno. Si se incumple alguna, YouTube no crea los
+capítulos y no avisa.
 
-Boundaries come from the gaps - the pauses you actually took between sections - scored by how long
-the pause was and how much the vocabulary changes across it. It is a first draft you retitle, not a
-summariser.
+Los límites salen de las pausas reales, según su duración y cuánto cambia el vocabulario. Es un
+borrador para retitular, no un resumen.
 """
 import json, os, re, sys
+from collections import Counter
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "yt-edit"))
-from deadair import load, parse_ts  # noqa: E402  (same parser, one implementation)
+from deadair import load, parse_ts  # noqa: E402  (el mismo lector para las dos)
 
-STOP = set("the a an of for to in on and or is are was were be been with this that it as at by from "
-           "you your i my we our they them he she but so if then than there here what which who how "
-           "when where why not no yes do does did just really very like about into over out up down "
-           "can could will would should have has had get got make made go going went one two".split())
+from es import fold, nfc  # noqa: E402  (deadair ya añade yt-script al path)
 
-def keywords(text):
-    return {w for w in re.findall(r"[a-z']{4,}", text.lower()) if w not in STOP}
+STOP = set("""para pero porque como cuando donde quien quienes cual cuales cuanto cuanta cuantos cuantas sobre entre
+desde hasta hacia segun contra durante mediante ante bajo tras este esta esto estos estas estan ese esa eso esos esas
+aquel aquella aquellos aquellas aqui ahi alli alla ellos ellas nosotros nosotras vosotros vosotras usted ustedes
+nuestro nuestra nuestros nuestras vuestro vuestra suyo suya tuyo mismo misma mismos mismas otro otra otros otras todo
+toda todos todas cada algo alguien algun alguna algunos algunas nada nadie ningun ninguna mucho mucha muchos muchas
+poco poca pocos pocas tanto tanta tantos tantas tambien tampoco entonces luego despues antes ahora siempre nunca
+mientras aunque solo solamente bueno buena pues vale claro venga digamos sabes plan tipo casi bastante demasiado
+menos mejor peor bien asi aun todavia ademas incluso cosa cosas vez veces verdad gente ser estar haber tener hacer
+decir poder querer saber venir deber siendo sido estado estaba estaban estamos estais eres somos sois eran fue fueron
+fuera sera seran seria sean haya hayan habia habian habra habido hemos habeis tengo tiene tienes tienen tenemos tenia
+tenian hago hace haces hacen hacemos hizo hecho haciendo digo dice dices dicen dijo dicho puedo puede puedes pueden
+podemos podia quiero quiere quieres quieren queria vamos vais voy iban ibamos viene vienen creo parece dos tres
+video videos""".split())
+
+def tokens(text):
+    return [w for w in re.findall(r"[^\W\d_]{4,}", nfc(text).lower()) if fold(w) not in STOP]
+
+def keywords(text): return {fold(w) for w in tokens(text)}
 
 def mmss(t):
     t = int(t); h, m, s = t // 3600, (t % 3600) // 60, t % 60
@@ -36,7 +48,7 @@ def main():
     a = [x for x in a if not x.startswith("--") and not x.isdigit()]
     if not a or not os.path.exists(a[0]): print(__doc__); sys.exit(1)
     cues = load(a[0])
-    if len(cues) < 6: print("too few cues to chapter"); sys.exit(1)
+    if len(cues) < 6: print("muy pocos subtítulos para sacar capítulos"); sys.exit(1)
     dur = cues[-1][1]
     cand = []
     for i in range(1, len(cues)):
@@ -57,19 +69,18 @@ def main():
     for n, t in enumerate(picked):
         end = picked[n + 1] if n + 1 < len(picked) else dur
         text = " ".join(c[2] for c in cues if c[0] >= t and c[1] <= end)
-        kw = [w for w in keywords(text)]
-        kw.sort(key=lambda w: -text.lower().count(w))
-        title = " ".join(w.capitalize() for w in kw[:3]) or "Section"
+        kw = [w for w, _ in Counter(tokens(text)).most_common(3)]  # a igualdad, por orden de aparición
+        title = " ".join(kw).capitalize() or "Sección"
         chapters.append({"start": round(t, 2), "label": mmss(t), "draft_title": title,
                          "seconds": round(end - t, 2)})
     ok = len(chapters) >= 3 and chapters[0]["start"] == 0 and all(c["seconds"] >= MIN for c in chapters)
     if as_json:
-        print(json.dumps({"valid": ok, "chapters": chapters}, indent=1)); return
+        print(json.dumps({"valid": ok, "chapters": chapters}, indent=1, ensure_ascii=False)); return
     print()
     for c in chapters: print(f"  {c['label']} {c['draft_title']}")
-    print(f"\n  {len(chapters)} chapters"
-          f"{'' if ok else '  -- INVALID: YouTube needs 3+, a 00:00 first entry and 10s minimum each'}")
-    print("  Retitle every line before pasting. These are the topic words, not your words.\n")
+    print(f"\n  {len(chapters)} capítulos"
+          f"{'' if ok else '  -- NO VÁLIDO: YouTube exige 3 o más, empezar en 0:00 y 10 s como mínimo cada uno'}")
+    print("  Retitula cada línea antes de pegar. Son las palabras del tema, no las tuyas.\n")
 
 if __name__ == "__main__":
     main()

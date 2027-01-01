@@ -10,6 +10,9 @@ description: >-
 
 # yt-script
 
+**Language: Spanish.** Talk to the user and write every output in Spanish (Spain), including the closing
+question: **¿lo publicas o lo cambiamos?** The Python tools expect and print Spanish.
+
 One idea into a script somebody finishes.
 
 Two tools live in this folder and both actually run. Use them. Do not eyeball the hook.

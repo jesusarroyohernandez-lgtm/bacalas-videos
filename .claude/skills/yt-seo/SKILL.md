@@ -8,6 +8,9 @@ description: >-
 
 # yt-seo
 
+**Language: Spanish.** Talk to the user and write every output in Spanish (Spain), including the closing
+question: **¿lo publicas o lo cambiamos?** The Python tools expect and print Spanish.
+
 Search is a smaller lever than packaging and a bigger one than people think for evergreen videos.
 For a video aimed at the subscriber feed, say so and spend the effort on `/yt-package` instead.
 

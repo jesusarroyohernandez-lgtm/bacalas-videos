@@ -8,6 +8,9 @@ description: >-
 
 # yt-chapters
 
+**Language: Spanish.** Talk to the user and write every output in Spanish (Spain), including the closing
+question: **¿lo publicas o lo cambiamos?** The Python tools expect and print Spanish.
+
 ```bash
 python3 chapters.py transcript.srt --target 8
 ```
@@ -27,7 +30,7 @@ The tool checks all three and tells you when a list is invalid rather than letti
 
 `chapters.py` finds the BOUNDARIES well - it scores the pauses you actually took by how much the
 vocabulary shifts across them. The titles it emits are the topic words, and they are a draft. A
-chapter called "Thumbnails Titles Packaging" is a placeholder. Rewrite each one as the promise of
+chapter called "Miniaturas títulos contraste" is a placeholder. Rewrite each one as the promise of
 that section, in the user's voice, three to five words.
 
 Chapters are also a retention diagnostic: if a section cannot be named in five words, it is two

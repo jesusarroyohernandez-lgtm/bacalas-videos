@@ -9,6 +9,9 @@ description: >-
 
 # yt-edit
 
+**Language: Spanish.** Talk to the user and write every output in Spanish (Spain), including the closing
+question: **¿lo publicas o lo cambiamos?** The Python tools expect and print Spanish.
+
 An edit decision list from a timestamped transcript. It prints the cuts. You apply them.
 
 ```bash
@@ -21,10 +24,11 @@ track YouTube generates on an unlisted upload all work. Do not guess at timings.
 
 ## What it finds
 
-- **DEAD** - gaps longer than the floor, trimmed from the MIDDLE so both sides keep a breath.
+- **SILENCIO** - gaps longer than the floor, trimmed from the MIDDLE so both sides keep a breath.
   Cutting flush against speech is what makes a tightened take sound gasping.
-- **FILLER** - cues that are nothing but "um", "so yeah", "basically".
-- **REPEAT** - a sentence restarted. Compared against the last cue that was actually speech, not
+- **MULETILLA** - cues that are nothing but "eh", "o sea", "bueno, pues". Check each one: in a
+  conversation a lone "vale" can be a real answer.
+- **REPETIDO** - a sentence restarted. Compared against the last cue that was actually speech, not
   the literal previous cue, because most retakes have an "um" between the two attempts.
 
 ## What it will not do

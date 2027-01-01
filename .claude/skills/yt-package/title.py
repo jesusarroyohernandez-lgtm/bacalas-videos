@@ -1,64 +1,82 @@
 #!/usr/bin/env python3
-"""title.py - lint a YouTube title and thumbnail pairing before you publish it.
+"""title.py - revisa título y miniatura de YouTube como pareja antes de publicar.
 
-    python3 title.py --title "..." --thumb "AI RAN IT"
-    python3 title.py titles.txt            # one per line, ranked
+    python3 title.py --title "..." --thumb "LO HIZO SOLA"
+    python3 title.py titulos.txt           # uno por línea, ordenados
     python3 title.py --title "..." --json
 
-The pairing is the unit, not the title. A title that repeats the thumbnail text wastes half the
-click surface, and that is the single most common mistake this checks for.
+La unidad es la pareja, no el título. Un título que repite el texto de la miniatura desperdicia la
+mitad de la superficie de clic, y es el error más común que esto detecta.
 
-Length: YouTube truncates around 60 characters on desktop search and around 40 on a mobile home
-feed. Both limits are reported because they are different failures - a desktop truncation loses the
-tail, a mobile one can lose the subject.
+Longitud: YouTube corta hacia los 60 caracteres en la búsqueda de escritorio y hacia los 40 en el
+inicio del móvil. Se avisa de los dos porque fallan distinto: en escritorio se pierde el final, en
+el móvil se puede perder el tema.
 """
 import json, re, sys, os
 
-DESKTOP, MOBILE, HARD = 60, 40, 100
-VAGUE = {"amazing","incredible","insane","crazy","huge","massive","ultimate","best","powerful",
-         "secret","revolutionary","mindblowing","epic","perfect","complete","everything"}
-STOP = {"the","a","an","of","for","to","in","on","and","or","is","are","with","your","you","my","i",
-        "this","that","it","how","what","why"}
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "yt-script"))
+from es import NUMBER, fold, nfc  # noqa: E402
 
-def words(t): return re.findall(r"[a-z0-9']+", t.lower())
+DESKTOP, MOBILE, HARD = 60, 40, 100
+VAGUE = re.compile(r"^(increibles?|brutal(es)?|locuras?|loc[oa]s?|enormes?|masiv[oa]s?|definitiv[oa]s?|mejor(es)?|"
+                   r"potentes?|poderos[oa]s?|secret[oa]s?|revolucionari[oa]s?|alucinantes?|flipantes?|epic[oa]s?|"
+                   r"impresionantes?|espectacular(es)?|tremend[oa]s?|bestial(es)?|perfect[oa]s?|complet[oa]s?)$")
+STOP = set("""el la los las lo un una unos unas de del a al en y e o u con por para sin sobre que se es son era fue
+mi mis tu tus su sus yo me te nos os le les este esta esto estos estas ese esa eso asi como cuando donde cual quien
+muy mas ha he hay si no ya""".split())
+MONTHS = re.compile(r"\b(enero|febrero|marzo|abril|mayo|junio|julio|agosto|sep?tiembre|octubre|noviembre|diciembre|"
+                    r"lunes|martes|miercoles|jueves|viernes|sabado|domingo|nochevieja|navidad)\b")
+
+def words(t): return re.findall(r"[^\W_]+", nfc(t).lower())
+
+def stem(w):
+    """fiesta/fiestas y canción/canciones cuentan como la misma palabra"""
+    f = fold(w)
+    return re.sub(r"(?<=[lnrdz])es$|s$", "", f) if len(f) > 4 else f
+
+def content(t): return {stem(w): w for w in words(t) if fold(w) not in STOP}
 
 def check(title, thumb=None):
-    t = title.strip()
+    t = nfc(title.strip())
     n = len(t)
     issues, good = [], []
-    if n > HARD: issues.append(("length", f"{n} characters - YouTube's hard limit is {HARD}"))
-    elif n > DESKTOP: issues.append(("length", f"{n} characters - desktop search cuts near {DESKTOP}"))
-    else: good.append(f"{n} characters, inside the {DESKTOP}-character desktop cut")
+    if n > HARD: issues.append(("longitud", f"{n} caracteres - el límite de YouTube es {HARD}"))
+    elif n > DESKTOP: issues.append(("longitud", f"{n} caracteres - la búsqueda de escritorio corta hacia {DESKTOP}"))
+    else: good.append(f"{n} caracteres, dentro del corte de escritorio ({DESKTOP})")
     if n > MOBILE:
         head = t[:MOBILE].rsplit(" ", 1)[0]
-        issues.append(("mobile", f'a mobile feed shows about "{head}..." - check the subject survives'))
-    caps = [w for w in t.split() if len(w) > 2 and w.isupper()]
-    if len(caps) > 2: issues.append(("shouting", f"{len(caps)} all-caps words - two is the ceiling before it reads as spam"))
-    elif caps: good.append(f"{len(caps)} all-caps word for emphasis")
-    v = [w for w in words(t) if w in VAGUE]
-    if v: issues.append(("vague", f"{', '.join(sorted(set(v)))} - swap for a number, a name or a date"))
-    nums = re.findall(r"\d[\d,.]*%?", t)
-    if nums: good.append(f"carries a concrete figure ({', '.join(nums[:3])})")
-    else: issues.append(("no-number", "no number, date or name - the most reliable single fix"))
-    if t.endswith("?"): good.append("open question in the title")
-    front = [w for w in words(t)[:3] if w not in STOP]
-    if not front: issues.append(("front-load", "the first three words are all filler - move the subject forward"))
+        issues.append(("móvil", f'en el móvil se ve más o menos "{head}..." - comprueba que se entiende el tema'))
+    caps = [w for w in re.findall(r"[^\W_]+", t) if len(w) > 2 and w.isupper()]
+    if len(caps) > 2: issues.append(("gritos", f"{len(caps)} palabras en mayúsculas - más de dos parece spam"))
+    elif caps: good.append(f"{len(caps)} {'palabra' if len(caps) == 1 else 'palabras'} en mayúsculas para dar énfasis")
+    v = [w for w in words(t) if VAGUE.match(fold(w))]
+    if v: issues.append(("vago", f"{', '.join(sorted(set(v)))} - cámbialo por una cifra, un nombre o una fecha"))
+    nums = [m.group().strip() for p in (NUMBER, MONTHS) for m in p.finditer(fold(t))]
+    toks = t.split()
+    names = [] if t.isupper() else [x.strip("¿?¡!\"'«»“”(),.:;") for p, x in zip(toks, toks[1:])
+             if x.lstrip("¿¡\"'«“(")[:1].isupper() and p[-1] not in ".?!…:|-" and not (len(x) > 2 and x.isupper())]
+    if nums: good.append(f"lleva un dato concreto ({', '.join(nums[:3])})")
+    elif names: good.append(f"lleva un nombre propio ({', '.join(names[:3])})")
+    else: issues.append(("sin-dato", "ni cifra, ni fecha, ni nombre - es el arreglo más fiable"))
+    if t.endswith("?"): good.append("pregunta abierta en el título")
+    front = [w for w in words(t)[:3] if fold(w) not in STOP]
+    if not front: issues.append(("arranque", "las tres primeras palabras son relleno - adelanta el tema"))
     if thumb:
-        tw, hw = set(words(t)) - STOP, set(words(thumb)) - STOP
-        shared = tw & hw
+        tw, hw = content(t), content(thumb)
+        shared = [hw[k] for k in hw if k in tw]
         if shared:
-            issues.append(("duplicate", f"thumbnail repeats the title on {', '.join(sorted(shared))} - "
-                                        "the thumbnail should say what the title does not"))
+            issues.append(("repetido", f"la miniatura repite el título en: {', '.join(sorted(shared))} - "
+                                       "debe decir lo que el título no dice"))
         else:
-            good.append("thumbnail and title carry different words")
+            good.append("miniatura y título usan palabras distintas")
         if len(words(thumb)) > 4:
-            issues.append(("thumb-length", f"{len(words(thumb))} words on the thumbnail - three is the ceiling at feed size"))
+            issues.append(("miniatura", f"{len(words(thumb))} palabras en la miniatura - a tamaño real, tres es el tope"))
     score = max(0, min(100, 100 - 14 * len(issues) + 4 * len(good)))
     return {"title": t, "chars": n, "score": score, "issues": issues, "good": good}
 
 def show(r):
     print(f'\n  "{r["title"]}"')
-    print(f"  {r['chars']} chars   score {r['score']}/100")
+    print(f"  {r['chars']} caracteres   nota {r['score']}/100")
     for k, m in r["issues"]: print(f"    x  {k:<12} {m}")
     for m in r["good"]:      print(f"    ok              {m}")
 
@@ -69,11 +87,11 @@ def main():
     if "--title" in a:
         rows = [check(a[a.index("--title") + 1], thumb)]
     elif a and os.path.exists(a[0]):
-        rows = [check(l, thumb) for l in open(a[0]).read().splitlines() if l.strip()]
+        rows = [check(l, thumb) for l in open(a[0], encoding="utf-8-sig").read().splitlines() if l.strip()]
     else:
         print(__doc__); sys.exit(1)
     rows.sort(key=lambda r: -r["score"])
-    if as_json: print(json.dumps(rows, indent=1)); return
+    if as_json: print(json.dumps(rows, indent=1, ensure_ascii=False)); return
     for r in rows: show(r)
     print()
 
