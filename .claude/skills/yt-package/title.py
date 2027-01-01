@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from es import NUMBER, fold, nfc  # noqa: E402
 
 DESKTOP, MOBILE, HARD = 60, 40, 100
-VAGUE = re.compile(r"^(increibles?|brutal(es)?|locuras?|loc[oa]s?|enormes?|masiv[oa]s?|definitiv[oa]s?|mejor(es)?|"
+VAGUE = re.compile(r"^(increibles?|brutal(es)?|locuras?|enormes?|masiv[oa]s?|definitiv[oa]s?|mejor(es)?|"
                    r"potentes?|poderos[oa]s?|secret[oa]s?|revolucionari[oa]s?|alucinantes?|flipantes?|epic[oa]s?|"
                    r"impresionantes?|espectacular(es)?|tremend[oa]s?|bestial(es)?|perfect[oa]s?|complet[oa]s?)$")
 STOP = set("""el la los las lo un una unos unas de del a al en y e o u con por para sin sobre que se es son era fue

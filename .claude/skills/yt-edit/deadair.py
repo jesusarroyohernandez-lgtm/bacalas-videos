@@ -4,8 +4,9 @@
     python3 deadair.py transcripcion.srt         # o .vtt, o .json de whisper
     python3 deadair.py transcripcion.srt --floor 0.35 --json
 
-Encuentra tres cosas y las imprime por orden de tiempo:
+Encuentra cuatro cosas y las imprime por orden de tiempo:
   SILENCIO   huecos entre frases más largos que el umbral
+  REVISAR    huecos de más de 3 s: casi siempre música o escena sin diálogo. Se listan, no se suman
   MULETILLA  subtítulos que son solo relleno ("eh", "o sea", "bueno, pues")
   REPETIDO   una frase empezada dos veces
 
@@ -23,6 +24,9 @@ SEP = r"[\s,.;:¿?¡!…-]"
 FILLER_ONLY = re.compile(rf"^{SEP}*(?:(?:e+h*m*|a+h+|u+h+|u*m+|hm+|o+h+|bueno|pues|vale|ok|okay|o sea|a ver|en plan|tipo|"
                          rf"es que|digamos|basicamente|literalmente|en fin|y nada|pues nada|"
                          rf"sabes|me entiendes|como se dice|entonces|y|este+(?=\s*(?:,|\.\.|…)))(?:{SEP}+|$))+$")
+
+# Nadie calla tanto en una toma hablada: un hueco así suele ser música o una escena sin diálogo.
+LONG = 3.0
 
 def is_filler(t):
     f = fold(t).strip()
@@ -68,8 +72,8 @@ def main():
             gap = s - cues[i - 1][1]
             if gap > floor:
                 keep = floor / 2
-                cuts.append({"kind": "SILENCIO", "start": round(cues[i - 1][1] + keep, 3),
-                             "end": round(s - keep, 3), "why": f"{gap:.2f}s de hueco"})
+                cuts.append({"kind": "SILENCIO" if gap <= LONG else "REVISAR", "start": round(cues[i - 1][1] + keep, 3),
+                             "end": round(s - keep, 3), "why": f"{gap:.2f}s de hueco" + ("" if gap <= LONG else " - ¿música, baile o voz no transcrita? NO se cuenta como corte")})
         # A restart is compared against the last cue that was actually SPEECH. Comparing against
         # the literal previous cue misses every retake with an "um" between the two attempts, which
         # is most of them.
@@ -83,15 +87,17 @@ def main():
                                  "why": f'reinicio de "{" ".join(a1)}"'})
     cuts = [c for c in cuts if c["end"] > c["start"]]
     cuts.sort(key=lambda c: c["start"])
-    removed = sum(c["end"] - c["start"] for c in cuts)
+    removed = sum(c["end"] - c["start"] for c in cuts if c["kind"] != "REVISAR")
+    review = sum(c["kind"] == "REVISAR" for c in cuts)
     if as_json:
         print(json.dumps({"source": a[0], "duration": dur, "cuts": cuts,
                           "removed": round(removed, 3), "out": round(dur - removed, 3)}, indent=1, ensure_ascii=False)); return
     print(f"\n  {a[0]}   {dur:.2f}s de entrada, {len(cues)} subtítulos, umbral de silencio {floor}s\n")
     for c in cuts:
         print(f"    {c['kind']:<9} {c['start']:8.2f} -> {c['end']:8.2f}   {c['end']-c['start']:5.2f}s   {c['why']}")
-    print(f"\n  {len(cuts)} cortes, {removed:.2f}s fuera, quedan {dur - removed:.2f}s "
-          f"({removed / dur * 100:.1f}% más corto)\n")
+    print(f"\n  {len(cuts) - review} cortes, {removed:.2f}s fuera, quedan {dur - removed:.2f}s "
+          f"({removed / dur * 100:.1f}% más corto)"
+          + (f"\n  {review} {'hueco largo' if review == 1 else 'huecos largos'} por revisar mirando el vídeo" if review else "") + "\n")
 
 if __name__ == "__main__":
     main()

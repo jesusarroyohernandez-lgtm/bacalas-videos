@@ -27,11 +27,11 @@ NUMBER = re.compile(rf"\d+(?:[.,]\d+)*(?:\s?%)?|\b{_N}(?:\s(?:y\s)?{_N})*\b")
 def classify(t):
     """(nombre, patrones que casan). Primero español; si no casa nada, los patrones en inglés."""
     raw = nfc(t).strip().lower()
-    forms = (fold(raw), raw)
     for key in ("match", "match_en"):
         best, hits = None, 0
         for f in FORMULAS:
-            n = sum(1 for p in f[key] if any(re.search(p, x, re.I) for x in forms))
+            n = sum(1 for p in f[key] if re.search(p, fold(raw), re.I)
+                    or (not p.isascii() and re.search(p, raw, re.I)))
             if n > hits: best, hits = f, n
         if best: return best["name"], hits
     return "Sin clasificar", 0

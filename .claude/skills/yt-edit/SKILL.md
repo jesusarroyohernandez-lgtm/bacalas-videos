@@ -26,6 +26,8 @@ track YouTube generates on an unlisted upload all work. Do not guess at timings.
 
 - **SILENCIO** - gaps longer than the floor, trimmed from the MIDDLE so both sides keep a breath.
   Cutting flush against speech is what makes a tightened take sound gasping.
+- **REVISAR** - gaps over 3s. The transcript cannot tell silence from music, dancing or a voice the
+  transcriber missed, so these are never counted as cuts. Look at the footage before proposing one.
 - **MULETILLA** - cues that are nothing but "eh", "o sea", "bueno, pues". Check each one: in a
   conversation a lone "vale" can be a real answer.
 - **REPETIDO** - a sentence restarted. Compared against the last cue that was actually speech, not

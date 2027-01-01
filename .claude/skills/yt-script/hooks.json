@@ -362,7 +362,7 @@
    "example": "Si tienes menos de mil suscriptores, este es el único vídeo que necesitas esta semana.",
    "fails_when": "Mejor estrecho que ancho. «Si haces vídeos» no se dirige a nadie.",
    "match": [
-    "^si (tu |no |te |os |eres|sois|tienes|teneis|has|habeis|haces|haceis|vas|vais|fuiste|estas|estais|quieres|naciste|viviste|sales|llevas|creciste|escuchas|[^ ]+abas|[^ ]+ías|[^ ]+iste|[^ ]+aste)\\b",
+    "^si (alguna vez |tu |no |te |os |eres|sois|tienes|teneis|has|habeis|haces|haceis|vas|vais|fuiste|estas|estais|quieres|naciste|viviste|sales|llevas|creciste|escuchas|[^ ]+abas|[^ ]+ías|[^ ]+iste|[^ ]+aste)\\b",
     "\\bpara (los|las|todos los|todas las|quien|quienes|cualquiera|la gente|todo el) (que )?\\b",
     "\\b(tu que|a ti que|vosotros que|a los que)\\b"
    ],
